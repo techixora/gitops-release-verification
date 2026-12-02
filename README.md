@@ -52,6 +52,27 @@ The verifier's implementation remains private. This edition has no standalone we
 
 [Product overview](https://techixora.com/products/gitops-release-verification)
 
+## Architecture
+
+The verifier runs as a read-only Job inside the staging cluster. It checks one approved release and exits. The cluster pulls the compiled image from GitHub Packages; the Job does not deploy or modify the application.
+
+```mermaid
+flowchart TD
+    OP["Engineer or CI after Argo CD sync"] -->|"Helm install with target and approval"| CM
+    GHCR["GitHub Packages: compiled verifier image"] -->|"Cluster pulls image by digest"| JOB
+
+    subgraph STAGING["Staging Kubernetes cluster"]
+        CM["Immutable input ConfigMaps"] --> JOB["One-time verification Job"]
+        JOB -->|"Scoped Kubernetes API reads"| API["Argo CD Application, Deployment, ReplicaSets and Pods"]
+        JOB -->|"Fresh HTTPS version request"| APP["Running application"]
+    end
+
+    JOB -->|"Read image manifests by digest"| REGISTRY["Application image registry"]
+    JOB -->|"Report data in Job logs"| REPORT["Separate PDF report and JSON evidence"]
+```
+
+See the [Kubernetes walkthrough](docs/quickstart.md) or the [Helm guide](helm-charts/) for setup and deployment.
+
 ## License
 
 This solution is distributed under the [Tech Ixora Community Edition License](LICENSE). The verifier remains proprietary, and third-party components keep [their own terms](licenses/RELEASE-NOTICE.md).
