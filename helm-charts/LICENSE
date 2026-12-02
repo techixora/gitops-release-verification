@@ -2,7 +2,7 @@ Tech Ixora Community Edition License
 
 Copyright © 2026 Tech Ixora LLC.
 
-Tech Ixora LLC permits you, at no charge, to download and use the GitOps Release Verification Community Edition solution internally to verify one non-production Argo CD application per installation. You may copy and modify the supplied Helm chart, Kubernetes manifests, configuration examples, and setup scripts as needed for that use.
+Tech Ixora LLC grants you a limited, no-fee license to deploy and operate the GitOps Release Verification Community Edition solution internally for one non-production Argo CD application per installation. You may copy and modify the supplied Helm chart, Kubernetes manifests, configuration examples, and setup scripts as needed for that use.
 
 The Tech Ixora verifier is provided in compiled form. No permission is granted to use Community Edition in production, redistribute or sell the Tech Ixora solution components or setup files, or sublicense them. Tech Ixora LLC reserves all rights not expressly granted. This license does not limit rights you have under applicable law or GitHub’s Terms of Service.
 
