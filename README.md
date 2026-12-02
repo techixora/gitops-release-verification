@@ -23,7 +23,7 @@ This is the standalone distribution. The [Community Edition collection](https://
 
 ## Install with Helm
 
-Use the [Helm chart](helm-charts/gitops-release-verification/) to create the scoped access, input ConfigMaps, and one verification Job in a single install. Provide your staging target, fresh approval record, and the registry path for the imported verifier image.
+Use the [Helm chart](helm-charts/) to create the scoped access, input ConfigMaps, and one verification Job in a single install. Provide your staging target, fresh approval record, and the registry path for the imported verifier image.
 
 ## Verify each new release through CI
 
