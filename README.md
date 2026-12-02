@@ -57,6 +57,7 @@ The verifier's implementation remains private. This edition has no standalone we
 The verifier runs as a read-only Job inside the staging cluster. It checks one approved release and exits. The cluster pulls the compiled image from GitHub Packages; the Job does not deploy or modify the application.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#ffffff","primaryColor":"#ffffff","primaryTextColor":"#000000","primaryBorderColor":"#000000","lineColor":"#000000","textColor":"#000000","mainBkg":"#ffffff","nodeBorder":"#000000","clusterBkg":"#ffffff","clusterBorder":"#000000","titleColor":"#000000","edgeLabelBackground":"#ffffff","secondaryColor":"#ffffff","tertiaryColor":"#ffffff"}}}%%
 flowchart TD
     OP["Engineer or CI after Argo CD sync"] -->|"Helm install with target and approval"| CM
     GHCR["GitHub Packages: compiled verifier image"] -->|"Cluster pulls image by digest"| JOB
@@ -69,6 +70,9 @@ flowchart TD
 
     JOB -->|"Read image manifests by digest"| REGISTRY["Application image registry"]
     JOB -->|"Report data in Job logs"| REPORT["Separate PDF report and JSON evidence"]
+    classDef default fill:#ffffff,stroke:#000000,color:#000000
+    style STAGING fill:#ffffff,stroke:#000000,color:#000000
+    linkStyle default stroke:#000000,color:#000000
 ```
 
 See the [Kubernetes walkthrough](docs/quickstart.md) or the [Helm guide](helm-charts/) for setup and deployment.
