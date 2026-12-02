@@ -1,6 +1,6 @@
 # Verification configuration
 
-- [Input ConfigMaps](configmaps/verification-inputs.example.yaml) provide the target and approval to the Job.
+- [Input ConfigMaps](configmaps/configmap.yaml) provide the target and approval to the Job.
 - [RBAC and service account](rbac/access.example.yaml) grant scoped read-only access. RBAC is a separate Kubernetes resource, not something stored inside a ConfigMap.
 - [Target and approval samples](samples/) are source inputs for the setup helpers.
 

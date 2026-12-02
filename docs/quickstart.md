@@ -148,7 +148,7 @@ kubectl --context "$STAGING_CONTEXT" create -f run.json
 kubectl --context "$STAGING_CONTEXT" -n "$APP_NAMESPACE" get "job/ixora-$RUN" --watch
 ```
 
-If you created the custom trust ConfigMap, add `--trust-configmap ixora-trust` to the renderer command before redirecting to `run.json`. The [Job YAML](../k8s/job.yaml) and [input ConfigMaps](../config/configmaps/verification-inputs.example.yaml) show the resources separately. The renderer uses your real values rather than that sample.
+If you created the custom trust ConfigMap, add `--trust-configmap ixora-trust` to the renderer command before redirecting to `run.json`. The [Job YAML](../k8s/job.yaml) and [input ConfigMaps](../config/configmaps/configmap.yaml) show the resources separately. The renderer uses your real values rather than that sample.
 
 ## 8. Retrieve both reports and clean up
 
