@@ -1,0 +1,70 @@
+# Example Job. Replace the staging values by following docs/quickstart.md.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  namespace: pilot-staging
+  labels:
+    app.kubernetes.io/name: ixora-release-verifier
+    techixora.com/run: example
+  name: ixora-example
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ixora-release-verifier
+        techixora.com/run: example
+    spec:
+      serviceAccountName: release-verifier
+      automountServiceAccountToken: true
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: verifier
+        image: registry.example.invalid/techixora/gitops-release-verifier@sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
+        args:
+        - --target
+        - /inputs/target.json
+        - --approval
+        - /inputs/approval.json
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 100m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 128Mi
+        volumeMounts:
+        - name: inputs
+          mountPath: /inputs
+          readOnly: true
+      volumes:
+      - name: inputs
+        projected:
+          sources:
+          - configMap:
+              name: ixora-example-target
+              items:
+              - key: target.json
+                path: target.json
+          - configMap:
+              name: ixora-example-approval
+              items:
+              - key: approval.json
+                path: approval.json
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64

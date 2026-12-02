@@ -21,6 +21,10 @@ This is the standalone distribution. The [Community Edition collection](https://
 2. [Download and verify the compiled Linux x86-64 image](releases/). Import it into a registry your staging cluster can pull from.
 3. Configure your application and render a Job from your own release evidence. In CI, run it after your existing Argo CD rollout; the verifier does not deploy or modify your application.
 
+## Install with Helm
+
+Use the [Helm chart](helm-charts/gitops-release-verification/) to create the scoped access, input ConfigMaps, and one verification Job in a single install. Provide your staging target, fresh approval record, and the registry path for the imported verifier image.
+
 ## Verify each new release through CI
 
 Install the read-only permissions once. You do not need to reinstall the verifier when you release a new build of the same staging application.

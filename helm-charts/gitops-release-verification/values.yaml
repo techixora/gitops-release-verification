@@ -1,0 +1,14 @@
+# Pass the same file inputs documented in the Kubernetes quickstart.
+targetJSON: ""
+approvalJSON: ""
+image:
+  # Registry path for the imported verifier image, without tag or digest.
+  repository: ""
+  digest: sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
+  # Optional existing Kubernetes pull Secret in the staging workload namespace.
+  pullSecret: ""
+trust:
+  # Optional public CA certificate(s). Do not supply private key material.
+  caBundle: ""
+  application: false
+  registry: false

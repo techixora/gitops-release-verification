@@ -1,0 +1,90 @@
+{{- $targetRaw := required "Supply --set-file targetJSON=target.json" .Values.targetJSON -}}
+{{- $approvalRaw := required "Supply --set-file approvalJSON=approval.json" .Values.approvalJSON -}}
+{{- if or (gt (len $targetRaw) 262144) (gt (len $approvalRaw) 262144) }}{{ fail "Each JSON input must be at most 256 KiB" }}{{ end -}}
+{{- $target := mustFromJson $targetRaw -}}
+{{- $approval := mustFromJson $approvalRaw -}}
+{{- if or (not (kindIs "map" $target)) (not (kindIs "map" $approval)) }}{{ fail "Target and approval must be JSON objects" }}{{ end -}}
+{{- $ns := .Release.Namespace -}}
+{{- $protected := list "default" "kube-system" "kube-public" "kube-node-lease" -}}
+{{- $namePattern := "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" -}}
+{{- $nsPattern := "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" -}}
+{{- if or (not (regexMatch $nsPattern $ns)) (has $ns $protected) }}{{ fail "Use the dedicated staging workload namespace" }}{{ end -}}
+{{- range $key := list "app_namespace" "app" "namespace" "deployment" "container" "repository" }}
+  {{- $value := get $target $key -}}
+  {{- if or (not (kindIs "string" $value)) (empty $value) (not (deepEqual $value (get $approval $key))) }}
+    {{- fail (printf "Target and approved release must match on %s" $key) -}}
+  {{- end -}}
+  {{- if and (ne $key "repository") (not (regexMatch $namePattern $value)) }}{{ fail (printf "Invalid Kubernetes name: %s" $key) }}{{ end -}}
+{{- end -}}
+{{- $argo := get $target "app_namespace" -}}
+{{- if or (not (regexMatch $nsPattern $argo)) (eq $argo $ns) (ne (get $target "namespace") $ns) }}
+  {{- fail "Install into the target's staging namespace, separate from the Argo CD namespace" -}}
+{{- end -}}
+{{- $nodes := get $target "nodes" -}}
+{{- if not (kindIs "slice" $nodes) }}{{ fail "Target nodes must list exact staging worker names" }}{{ end -}}
+{{- if or (lt (len $nodes) 1) (gt (len $nodes) 250) }}{{ fail "Supply 1–250 exact staging worker names" }}{{ end -}}
+{{- range $node := $nodes }}{{ if or (not (kindIs "string" $node)) (not (regexMatch $namePattern (toString $node))) }}{{ fail "Invalid staging worker name" }}{{ end }}{{ end -}}
+{{- $_ := set $target "server" (default "https://kubernetes.default.svc" (get $target "server")) -}}
+{{- if or (not (hasPrefix "https://" (toString (get $target "server")))) (not (hasPrefix "https://" (toString (get $target "release_marker_url")))) }}{{ fail "Kubernetes API and application marker URLs must use HTTPS" }}{{ end -}}
+{{- $repository := required "Supply --set image.repository=your-registry/path/ixora-release-verifier" .Values.image.repository -}}
+{{- if not (regexMatch "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+$" $repository) }}{{ fail "Verifier repository must be a registry image path without a tag" }}{{ end -}}
+{{- if not (regexMatch "^sha256:[0-9a-f]{64}$" .Values.image.digest) }}{{ fail "Verifier image must be pinned by SHA-256 digest" }}{{ end -}}
+{{- $image := printf "%s@%s" $repository .Values.image.digest -}}
+{{- $name := printf "ixora-%s" .Release.Name -}}
+{{- $scope := printf "ixora-%s" (sha256sum (printf "%s/%s" $ns .Release.Name) | trunc 16) -}}
+{{- $labels := dict "app.kubernetes.io/name" "ixora-release-verifier" "app.kubernetes.io/instance" .Release.Name -}}
+{{- $targetName := printf "%s-target" $scope -}}
+{{- $approvalName := printf "%s-approval" $scope -}}
+{{- $trustName := printf "%s-trust" $scope -}}
+{{- $ca := .Values.trust.caBundle -}}
+{{- $needsCA := or .Values.trust.application .Values.trust.registry -}}
+{{- if or (hasKey $target "app_ca_file") (hasKey $target "registry_ca_file") }}
+  {{- fail "For Helm, omit optional CA path fields from target.json and use the chart trust values instead" -}}
+{{- end -}}
+{{- if $needsCA }}
+  {{- if or (not (contains "-----BEGIN CERTIFICATE-----" $ca)) (contains "PRIVATE KEY" $ca) }}{{ fail "Custom trust requires a public PEM CA bundle, never a private key" }}{{ end -}}
+  {{- if .Values.trust.application }}{{ $_ := set $target "app_ca_file" "/trust/ca.crt" }}{{ end -}}
+  {{- if .Values.trust.registry }}{{ $_ := set $target "registry_ca_file" "/trust/ca.crt" }}{{ end -}}
+{{- else if $ca }}{{ fail "Select trust.application or trust.registry when supplying a CA bundle" }}{{ end -}}
+{{- $access := .Files.Get "resources/access.yaml" | fromYaml -}}
+{{- $suffixes := list "" "-workload" "-workload" "-argocd" "-argocd" "-nodes" "-nodes" -}}
+{{- range $i, $item := $access.items }}
+  {{- $resourceName := printf "%s%s" $scope (index $suffixes $i) -}}
+  {{- $_ := set $item.metadata "name" $resourceName -}}
+  {{- $_ := set $item.metadata "labels" $labels -}}
+  {{- if has $i (list 0 1 2) }}{{ $_ := set $item.metadata "namespace" $ns }}{{ end -}}
+  {{- if has $i (list 3 4) }}{{ $_ := set $item.metadata "namespace" $argo }}{{ end -}}
+  {{- if hasKey $item "subjects" }}{{ $_ := set $item "subjects" (list (dict "kind" "ServiceAccount" "name" $scope "namespace" $ns)) }}{{ $_ := set $item.roleRef "name" $resourceName }}{{ end -}}
+  {{- if eq $i 1 }}{{ $_ := set (index $item.rules 0) "resourceNames" (list (get $target "deployment")) }}{{ end -}}
+  {{- if eq $i 3 }}{{ $_ := set (index $item.rules 0) "resourceNames" (list (get $target "app")) }}{{ end -}}
+  {{- if eq $i 5 }}{{ $_ := set (index $item.rules 0) "resourceNames" ($nodes | uniq | sortAlpha) }}{{ end -}}
+  {{- printf "---\n%s\n" (toYaml $item) }}
+{{- end }}
+{{- range $data := list (dict "name" $targetName "file" "target.json" "body" $target) (dict "name" $approvalName "file" "approval.json" "body" $approval) }}
+  {{- $item := dict "apiVersion" "v1" "kind" "ConfigMap" "metadata" (dict "name" $data.name "namespace" $ns "labels" $labels) "immutable" true "data" (dict $data.file (mustToJson $data.body)) -}}
+  {{- printf "---\n%s\n" (toYaml $item) }}
+{{- end }}
+{{- if $needsCA }}
+  {{- printf "---\n%s\n" (toYaml (dict "apiVersion" "v1" "kind" "ConfigMap" "metadata" (dict "name" $trustName "namespace" $ns "labels" $labels) "immutable" true "data" (dict "ca.crt" $ca))) }}
+{{- end }}
+{{- $job := .Files.Get "resources/job.yaml" | fromYaml -}}
+{{- $_ := set $job.metadata "name" $name -}}
+{{- $_ := set $job.metadata "namespace" $ns -}}
+{{- $_ := set $job.metadata "labels" $labels -}}
+{{- $_ := set $job.spec.template.metadata "labels" $labels -}}
+{{- $pod := $job.spec.template.spec -}}
+{{- $_ := set $pod "serviceAccountName" $scope -}}
+{{- if .Values.image.pullSecret }}
+  {{- if not (regexMatch $namePattern .Values.image.pullSecret) }}{{ fail "Invalid existing image pull Secret name" }}{{ end -}}
+  {{- $_ := set $pod "imagePullSecrets" (list (dict "name" .Values.image.pullSecret)) -}}
+{{- end -}}
+{{- $container := index $pod.containers 0 -}}
+{{- $_ := set $container "image" $image -}}
+{{- $projections := (index $pod.volumes 0).projected.sources -}}
+{{- $_ := set (index $projections 0).configMap "name" $targetName -}}
+{{- $_ := set (index $projections 1).configMap "name" $approvalName -}}
+{{- if $needsCA }}
+  {{- $_ := set $pod "volumes" (append $pod.volumes (dict "name" "user-trust" "configMap" (dict "name" $trustName "items" (list (dict "key" "ca.crt" "path" "ca.crt"))))) -}}
+  {{- $_ := set $container "volumeMounts" (append $container.volumeMounts (dict "name" "user-trust" "mountPath" "/trust" "readOnly" true)) -}}
+{{- end -}}
+{{- printf "---\n%s\n" (toYaml $job) }}
