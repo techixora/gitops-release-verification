@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!nginx/
+!nginx/default.conf
+!docs/
+!docs/quickstart.md
+!docs/validation.md

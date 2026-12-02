@@ -1,0 +1,53 @@
+name: Verify one staging release
+on:
+  workflow_dispatch:
+    inputs:
+      target_path:
+        required: true
+        type: string
+      approval_path:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, x64, ixora-staging]
+    timeout-minutes: 8
+    env:
+      STAGING_CONTEXT: ${{ vars.IXORA_STAGING_CONTEXT }}
+      PINNED_IMAGE: ${{ vars.IXORA_VERIFIER_IMAGE }}
+      TARGET_PATH: ${{ inputs.target_path }}
+      APPROVAL_PATH: ${{ inputs.approval_path }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run the read-only verifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${STAGING_CONTEXT:?set staging context}" "${PINNED_IMAGE:?set image digest}"
+          WORK=$(mktemp -d)
+          RUN="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          TOOL=scripts
+          cleanup() {
+            if test -s "$WORK/run.json"; then
+              kubectl --context "$STAGING_CONTEXT" delete -f "$WORK/run.json" --ignore-not-found || true
+            fi
+            rm -rf "$WORK"
+          }
+          trap cleanup EXIT
+          python3 "$TOOL/render-run.py" --target "$TARGET_PATH" --approval "$APPROVAL_PATH" --image "$PINNED_IMAGE" --run "$RUN" >"$WORK/run.json"
+          NS=$(python3 -c 'import sys,json; print(json.load(open(sys.argv[1]))["namespace"])' "$TARGET_PATH")
+          kubectl --context "$STAGING_CONTEXT" create -f "$WORK/run.json"
+          K=(kubectl --context "$STAGING_CONTEXT" -n "$NS")
+          for i in {1..60}; do
+            terminal=$("${K[@]}" get "job/ixora-$RUN" -o 'jsonpath={.status.conditions[?(@.status=="True")].type}')
+            case " $terminal " in *" Complete "*|*" Failed "*) break;; esac
+            sleep 3
+          done
+          case " $terminal " in *" Complete "*|*" Failed "*) ;; *) echo "Verifier Job did not reach a terminal state"; exit 1;; esac
+          "${K[@]}" logs "job/ixora-$RUN" >"$WORK/verification.log"
+          python3 "$TOOL/extract-reports.py" "$WORK/reports" <"$WORK/verification.log"
+          python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["decision"]=="pass" else 1)' "$WORK/reports/report.json"

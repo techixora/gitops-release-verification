@@ -1,0 +1,49 @@
+<img src="assets/tech-ixora-mark.png" alt="Tech Ixora" width="64" height="64">
+
+# GitOps Release Verification
+
+**Community Edition · Free and self-managed**
+
+Check whether the release you approved is the one your staging application is actually serving. Community Edition runs as an on-demand, read-only Kubernetes Job for one non-production Argo CD application. It compares the registry, declared deployment, running Pods, and a fresh HTTPS response, then produces a PDF report and separate JSON evidence.
+
+## Clone this product
+
+```sh
+git clone https://github.com/techixora/gitops-release-verification.git
+cd gitops-release-verification
+```
+
+This is the standalone distribution. The [Community Edition collection](https://github.com/techixora/community-edition) remains available, and its existing GitHub Release still hosts the compiled download.
+
+## Getting started
+
+1. [Read the Kubernetes quickstart](docs/quickstart.md).
+2. [Download and verify the compiled Linux x86-64 image](releases/). Import it into a registry your staging cluster can pull from.
+3. Configure your application and render a Job from your own release evidence. In CI, run it after your existing Argo CD rollout; the verifier does not deploy or modify your application.
+
+## Verify each new release through CI
+
+Install the read-only permissions once. You do not need to reinstall the verifier when you release a new build of the same staging application.
+
+1. For each new release, prepare a fresh approval record with the approved image digests, Git revision, build ID, and a current verification window.
+2. After Argo CD syncs that release to staging, have your pipeline start a new verifier Job with a unique run ID.
+3. Collect that run's PDF report and separate JSON evidence. The Job exits when the check finishes; your pipeline can start another Job for the next release.
+
+Start with the [CI template](ci/ci.yaml) and [CI integration guide](ci/). The template runs on demand as shipped. To run it automatically, wire the verification step after the staging deployment and Argo CD sync in your own pipeline. For a manual rerun, follow [the quickstart](docs/quickstart.md#7-run-one-fresh-verification) with a fresh approval window and run ID.
+
+| Path | Contents |
+| --- | --- |
+| [k8s/](k8s/) | Verification Job manifest (no Kubernetes Service) |
+| [config/](config/) | Input ConfigMaps, scoped RBAC, and sample inputs |
+| [docs/](docs/) | Quickstart, installation reference, and validation |
+| [scripts/](scripts/) | Render access and Job manifests and extract reports |
+| [Dockerfile](Dockerfile) | Separate verifier and NGINX documentation targets |
+| [nginx/](nginx/) | Optional non-root web server for public documentation |
+| [ci/](ci/) | Opt-in CI example for a customer-controlled staging runner |
+| [test/](test/) | Offline checks for the public manifests |
+| [releases/](releases/) | Versioned download and image digest |
+| [licenses/](licenses/) | Distribution notices and third-party inventory |
+
+The verifier's implementation remains private. This edition has no standalone web UI.
+
+[Product overview](https://techixora.com/products/gitops-release-verification)

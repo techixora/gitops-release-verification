@@ -1,0 +1,26 @@
+# Example only. Generate fresh inputs through the quickstart.
+apiVersion: v1
+kind: List
+items:
+- apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    namespace: pilot-staging
+    labels:
+      app.kubernetes.io/name: ixora-release-verifier
+      techixora.com/run: example
+    name: ixora-example-target
+  immutable: true
+  data:
+    target.json: '{"server":"https://staging-kube.example.invalid:6443","app_namespace":"argocd","app":"sample-staging","namespace":"pilot-staging","deployment":"sample-api","container":"app","repository":"registry.example.invalid/pilot/sample","nodes":["staging-worker-01"],"release_marker_url":"https://staging-app.example.invalid/version"}'
+- apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    namespace: pilot-staging
+    labels:
+      app.kubernetes.io/name: ixora-release-verifier
+      techixora.com/run: example
+    name: ixora-example-approval
+  immutable: true
+  data:
+    approval.json: '{"app_namespace":"argocd","app":"sample-staging","namespace":"pilot-staging","deployment":"sample-api","container":"app","repository":"registry.example.invalid/pilot/sample","index":"sha256:1111111111111111111111111111111111111111111111111111111111111111","deployment_digest":"sha256:2222222222222222222222222222222222222222222222222222222222222222","platforms":{"linux/amd64":{"manifest":"sha256:2222222222222222222222222222222222222222222222222222222222222222","config":"sha256:3333333333333333333333333333333333333333333333333333333333333333"}},"replicas":2,"revision":"4444444444444444444444444444444444444444","annotations":{"verification.example.invalid/source":"example-only"},"after":"2026-01-01T00:00:00Z","deadline":"2026-01-01T00:01:30Z","release_marker":"sample-build-a"}'
