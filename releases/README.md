@@ -9,3 +9,10 @@ The compiled downloads are published in the Community Edition umbrella repositor
 - [Distribution notices](../licenses/RELEASE-NOTICE.md)
 
 You can browse the [Kubernetes configuration](../k8s/) and follow the [quickstart](../docs/quickstart.md) without extracting a setup archive. The verifier image itself is an OCI archive for import into a registry.
+
+## Direct registry access
+
+- Helm: `oci://ghcr.io/techixora/charts/gitops-release-verification`, version `0.1.0`.
+- Verifier: `ghcr.io/techixora/gitops-release-verifier-ce:v0.1.0`. Use the exact digest in [IMAGE.txt](IMAGE.txt) for deployments.
+
+The archive remains available for offline use or mirroring. Follow the [Helm guide](../helm-charts/) to deploy.

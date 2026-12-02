@@ -9,7 +9,7 @@ This guide checks one release for one staging application already managed by Arg
 | A staging Kubernetes cluster and an existing Argo CD Application | Run `kubectl config get-contexts`, then select your staging context below. You do not need Kind specifically. |
 | A Linux x86-64 (AMD64) Kubernetes node for the verifier Job | List matching nodes in step 2. This release has only been built for Linux AMD64. |
 | A workstation with Git, kubectl, Python 3, curl, and SHA-256 tooling | Use `git --version`, `kubectl version --client`, `python3 --version`, `curl --version`, and `command -v sha256sum`. On macOS, `shasum -a 256` is an alternative to `sha256sum`. The walkthrough uses a Bash-compatible shell. |
-| Skopeo or a registry import tool that preserves OCI digests | Use `skopeo --version` for the commands below. You need permission to push into your registry and your cluster must already be able to pull from it. |
+| Optional: Skopeo or a digest-preserving tool for mirroring | The public GitHub registry is the default. Use Skopeo only if your cluster needs an internal mirror. |
 | Your staging app's registry and HTTPS version endpoint | The verifier must read the app's image manifests by digest over HTTPS without supplying registry credentials. The app endpoint must return a build ID embedded in the application, not a value supplied by the verifier. |
 | A cluster administrator and a staging operator | The administrator installs the scoped access once. The operator must be able to create and read verifier Jobs and ConfigMaps, read Job logs, and clean up its own resources. The verifier account itself has read-only access. |
 | Optional tools | OpenSSL for checking a private CA file; Docker for the optional wrapper or NGINX target; Python 3 with PyYAML if you run the repository's offline tests. None are required for a normal Job using public certificates. |
@@ -48,7 +48,15 @@ kubectl --context "$STAGING_CONTEXT" -n "$APP_NAMESPACE" get deployment "$DEPLOY
   -o 'jsonpath={range .spec.template.spec.containers[*]}{.name}{" "}{.image}{"\n"}{end}'
 ```
 
-## 3. Pull in the verifier image
+## 3. Use the published verifier image
+
+Staging nodes that can reach GitHub Packages can pull the compiled verifier without a GitHub token or an import step. Use the verified Linux x86-64 image by digest:
+
+```sh
+export PINNED_IMAGE=ghcr.io/techixora/gitops-release-verifier-ce@sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
+```
+
+### Optional: import the image into your own registry
 
 Download the image and checksum file, then verify the specific image archive. Replace the destination registry below. Follow your registry's normal login process for the import; do not put credentials in the examples or source control.
 
@@ -136,7 +144,7 @@ Expected answers: **yes**, **no**, **no**. Run these impersonation checks as an 
 
 Copy the [approval example](../config/samples/approval.example.json) to `approval.json`. Fill it from the **approved release record**, not from the possibly stale running Pod. Use the real app Git commit, approved registry index and platform manifest digest, image config digest for each supported app platform, expected deployment image digest, expected replicas, applicable annotations, and expected build marker. The sample digest values are placeholders.
 
-Set `after` and `deadline` in UTC. Use a fresh window no longer than 120 seconds, coordinate it with the staged release, and ensure Argo CD records reconciliation for the selected release after `after`. A valid example window is `2026-12-02T15:40:00Z` through `2026-12-02T15:41:30Z`; use current timestamps for your run. Prepare the rest of the record and image import before that window starts.
+Set `after` and `deadline` in UTC. Use a fresh window no longer than 120 seconds, coordinate it with the staged release, and ensure Argo CD records reconciliation for the selected release after `after`. A valid example window is `2026-12-02T15:40:00Z` through `2026-12-02T15:41:30Z`; use current timestamps for your run. Prepare the rest of the record and confirm image access before that window starts.
 
 ```sh
 cp config/samples/approval.example.json approval.json

@@ -6,7 +6,7 @@ One Helm install sets up the scoped read-only access, immutable verification inp
 
 - Use Helm 3 and kubectl with a dedicated staging workload namespace that already contains your Argo CD-managed app. Confirm the kube context explicitly.
 - Use a platform operator allowed to create the chart's RBAC (including the narrowly scoped node reader) and resources in the workload and Argo CD namespaces. The Job's service account gets only the read access needed to verify.
-- [Import the released verifier image](../docs/quickstart.md#3-pull-in-the-verifier-image) into a registry your staging nodes can pull from. This chart pins the published digest by default. If the verifier's image pull needs authentication, reference an **existing** pull Secret using `--set image.pullSecret=NAME`.
+- Make sure your staging nodes can reach ghcr.io. The public verifier image can be pulled without GitHub credentials. The chart pins the published digest by default. You can use a mirror of the same image if your cluster cannot reach GitHub Packages. If the verifier's image pull needs authentication, reference an **existing** pull Secret using `--set image.pullSecret=NAME`.
 - Prepare a [target file](../config/samples/target.example.json) and a fresh [approval record](../config/samples/approval.example.json) as described in the [quickstart](../docs/quickstart.md). Use the app's actual names, eligible node names, approved digests, Git revision, build marker, and current approval window. The sample files are not for a real install. Your kubeconfig, registry credentials, and private keys do not belong in either input.
 
 ## Install once to verify a release
@@ -16,15 +16,18 @@ Run this from the product directory. Select the same staging namespace as `targe
 ```sh
 export STAGING_CONTEXT=team-staging
 export APP_NAMESPACE=catalog-staging
-export VERIFIER_REPOSITORY=registry.team.example/infra/ixora-release-verifier
+export VERIFIER_REPOSITORY=ghcr.io/techixora/gitops-release-verifier-ce
 export RUN="verify-$(date -u +%H%M%S)"
 
-helm --kube-context "$STAGING_CONTEXT" install "$RUN" ./helm-charts \
+helm --kube-context "$STAGING_CONTEXT" install "$RUN" oci://ghcr.io/techixora/charts/gitops-release-verification \
+  --version 0.1.0 \
   --namespace "$APP_NAMESPACE" \
   --set-file targetJSON=target.json \
   --set-file approvalJSON=approval.json \
   --set-string image.repository="$VERIFIER_REPOSITORY"
 ```
+
+To install from a local checkout instead, replace the OCI address with `./helm-charts` and omit `--version`.
 
 The chart starts the Job automatically. Watch the Job, then fetch the logs when it reaches Complete or Failed. Retrieve logs promptly: Kubernetes removes finished Jobs after one hour under the chart's TTL. Access and ConfigMaps remain until you uninstall the Helm release.
 
