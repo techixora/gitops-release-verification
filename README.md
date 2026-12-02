@@ -2,7 +2,7 @@
 
 # GitOps Release Verification
 
-**Community Edition · Free and self-managed**
+**Community Edition · Free, self-managed verification solution**
 
 Check whether the release you approved is the one your staging application is actually serving. Community Edition runs as an on-demand, read-only Kubernetes Job for one non-production Argo CD application. It compares the registry, declared deployment, running Pods, and a fresh HTTPS response, then produces a PDF report and separate JSON evidence.
 
@@ -51,3 +51,7 @@ Start with the [CI template](ci/ci.yaml) and [CI integration guide](ci/). The te
 The verifier's implementation remains private. This edition has no standalone web UI.
 
 [Product overview](https://techixora.com/products/gitops-release-verification)
+
+## License
+
+This solution is distributed under the [Tech Ixora Community Edition License](LICENSE). The verifier remains proprietary, and third-party components keep [their own terms](licenses/RELEASE-NOTICE.md).

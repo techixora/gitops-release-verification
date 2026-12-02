@@ -41,3 +41,7 @@ For the next release, supply a new approval and use a new Helm release name and 
 ### Optional private CA
 
 If your app or registry uses a company CA, leave `app_ca_file` and `registry_ca_file` out of `target.json` for Helm. Add `--set-file trust.caBundle=team-staging-root-ca.pem --set trust.application=true` to the install command. Use `--set trust.registry=true` as needed. Only submit approved public CA certificates. The chart creates the trust ConfigMap and makes it available to the Job.
+
+## License
+
+See the [Tech Ixora Community Edition License](LICENSE) and the [third-party distribution notice](THIRD-PARTY-NOTICE.md).
