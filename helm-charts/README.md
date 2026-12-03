@@ -48,3 +48,16 @@ If your app or registry uses a company CA, leave `app_ca_file` and `registry_ca_
 ## License
 
 See the [Tech Ixora Community Edition License](LICENSE) and the [third-party distribution notice](THIRD-PARTY-NOTICE.md).
+
+## Enterprise license preflight (staging candidate)
+
+Community is the default and does not need a license or the Enterprise image.
+Enable the optional preflight on the **existing** Helm release only after
+creating a Secret named by `enterprise.existingLicenseSecret` in that release's
+namespace. The Secret must contain `ixora-license.json`. Do not pass the license
+contents as Helm values, commit them to Git, or use the Secret as an image pull
+credential. Configure `enterprise.releaseGateImage` with the approved
+digest-pinned Enterprise image. Run `helm test` to verify that the signed license
+is current and scoped to the configured staging app. The test has no Kubernetes
+API token and does not submit a verifier Job or promote anything. CI still needs
+to invoke the Enterprise Release Gate explicitly; it validates the license independently.

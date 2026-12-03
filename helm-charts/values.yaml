@@ -12,3 +12,12 @@ trust:
   caBundle: ""
   application: false
   registry: false
+
+enterprise:
+  # Installs an opt-in license preflight only. It never starts a promotion.
+  enabled: false
+  # Name of an existing Secret in the release namespace containing ixora-license.json.
+  existingLicenseSecret: ""
+  # Digest-pinned Enterprise Release Gate image, separate from the Community verifier image.
+  releaseGateImage: ""
+  pullSecret: ""
