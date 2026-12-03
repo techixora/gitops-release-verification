@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.whl
+*.tar
+*.tar.gz
+kubeconfig*
+decision.json
+reports/
