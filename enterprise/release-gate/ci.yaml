@@ -1,0 +1,82 @@
+# Example only. Keep it outside .github/workflows until staging is explicitly approved.
+name: Enterprise Release Gate staging example
+on:
+  workflow_dispatch:
+    inputs:
+      approval_path:
+        description: Workspace-relative path to the approved release JSON
+        required: true
+        type: string
+      manifest_path:
+        description: Workspace-relative path to the rendered verifier manifest JSON
+        required: true
+        type: string
+      verifier_job:
+        description: Name of the rendered, per-run verifier Job
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: [self-hosted, linux, x64, ixora-staging]
+    environment: release-verification-staging
+    timeout-minutes: 10
+    env:
+      STAGING_CONTEXT: ${{ vars.IXORA_STAGING_CONTEXT }}
+      STAGING_NAMESPACE: ${{ vars.IXORA_STAGING_NAMESPACE }}
+      ARGO_NAMESPACE: ${{ vars.IXORA_ARGO_NAMESPACE }}
+      ARGO_APP: ${{ vars.IXORA_ARGO_APP }}
+      RELEASE_GATE_IMAGE: ${{ vars.IXORA_ENTERPRISE_RELEASE_GATE_IMAGE }}
+      STAGING_KUBECONFIG: ${{ vars.IXORA_STAGING_KUBECONFIG_PATH }}
+      LICENSE_FILE: ${{ vars.IXORA_LICENSE_FILE_PATH }}
+      APPROVAL_PATH: ${{ inputs.approval_path }}
+      MANIFEST_PATH: ${{ inputs.manifest_path }}
+      VERIFIER_JOB: ${{ inputs.verifier_job }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm the approved revision synced to staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${STAGING_CONTEXT:?}" "${STAGING_NAMESPACE:?}" "${ARGO_NAMESPACE:?}" "${ARGO_APP:?}" "${STAGING_KUBECONFIG:?}"
+          approval=$(realpath -e -- "$APPROVAL_PATH")
+          [[ "$approval" = "$GITHUB_WORKSPACE/"* ]]
+          expected=$(jq -er '.revision | select(test("^[0-9a-f]{40}$"))' "$approval")
+          test "$(jq -er '.namespace' "$approval")" = "$STAGING_NAMESPACE"
+          test "$(jq -er '.app' "$approval")" = "$ARGO_APP"
+          test "$(jq -er '.app_namespace' "$approval")" = "$ARGO_NAMESPACE"
+          for i in {1..24}; do
+            if kubectl --kubeconfig "$STAGING_KUBECONFIG" --context "$STAGING_CONTEXT" --namespace "$ARGO_NAMESPACE" --request-timeout=5s get application "$ARGO_APP" -o json |
+               jq -e --arg expected "$expected" '.status.sync.status == "Synced" and .status.sync.revision == $expected' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The approved staging revision did not sync."
+          exit 1
+      - name: Run licensed gate and retain private evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${LICENSE_FILE:?}" "${RELEASE_GATE_IMAGE:?}" "${VERIFIER_JOB:?}"
+          [[ "$RELEASE_GATE_IMAGE" =~ ^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$ ]]
+          [[ "$VERIFIER_JOB" =~ ^ixora-[a-z0-9][a-z0-9-]{0,27}$ ]]
+          [[ "$(id -u)" != 0 ]]
+          approval=$(realpath -e -- "$APPROVAL_PATH")
+          manifest=$(realpath -e -- "$MANIFEST_PATH")
+          [[ "$approval" = "$GITHUB_WORKSPACE/"* && "$manifest" = "$GITHUB_WORKSPACE/"* ]]
+          test -f "$approval" && test -f "$manifest" && test -r "$STAGING_KUBECONFIG" && test -r "$LICENSE_FILE"
+          out=$(mktemp -d "$RUNNER_TEMP/ixora-enterprise.XXXXXX")
+          echo "Private runner evidence directory: $out"
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            --mount "type=bind,src=$STAGING_KUBECONFIG,dst=/run/secrets/kubeconfig,readonly" \
+            --mount "type=bind,src=$LICENSE_FILE,dst=/run/secrets/ixora-license.json,readonly" \
+            --mount "type=bind,src=$approval,dst=/input/approval.json,readonly" \
+            --mount "type=bind,src=$manifest,dst=/input/manifest.json,readonly" \
+            --mount "type=bind,src=$out,dst=/output" \
+            -e KUBECONFIG=/run/secrets/kubeconfig \
+            "$RELEASE_GATE_IMAGE" "$STAGING_CONTEXT" "$STAGING_NAMESPACE" /input/manifest.json /input/approval.json "$VERIFIER_JOB" /output/evidence

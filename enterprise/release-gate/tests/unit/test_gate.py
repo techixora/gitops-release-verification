@@ -7,6 +7,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runtime" / "src"))
 from gate import decide
 
 def stamp(t):
@@ -75,7 +76,7 @@ class GateTest(unittest.TestCase):
             a.write_text(json.dumps(self.approval))
             r.write_text(json.dumps(self.report))
             p.write_bytes(self.pdf)
-            cmd=[sys.executable,str(Path(__file__).with_name("gate.py")),"--approval",str(a),"--report",str(r),
+            cmd=[sys.executable,str(Path(__file__).resolve().parents[2] / "runtime" / "src" / "gate.py"),"--approval",str(a),"--report",str(r),
                  "--pdf",str(p),"--job-state","Complete","--submitted-at",self.submitted]
             first = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(first.returncode, 0, first.stderr+first.stdout)

@@ -93,7 +93,8 @@ def run(a):
         raise Hold("missing_or_oversized_verifier_log")
     if identity != pod_state(obj("get", "pod", pod, "-o", "json")) or read()[1] != state:
         raise Hold("job_or_pod_changed_during_collection")
-    proc = subprocess.run([sys.executable, "-I", "-c", "import sys;sys.path.insert(0,'/opt/ixora');import extract_reports", str(a.reports)],
+    proc = subprocess.run([sys.executable, "-I", "-c", "import sys;sys.path.insert(0,sys.argv.pop(1));import extract_reports",
+                           str(Path(__file__).resolve().parent), str(a.reports)],
                           input=logs, capture_output=True, timeout=10)
     if proc.returncode:
         raise Hold("missing_or_invalid_verifier_reports")
