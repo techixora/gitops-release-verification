@@ -1,6 +1,6 @@
 # Enterprise Release Gate
 
-Staging-test candidate tracked by [issue #14](https://github.com/techixora/gitops-release-verification/issues/14). The gate was rehearsed in an isolated lab. No customer staging test, general trial, or Enterprise v1.0 release is represented by this branch. Enterprise source use and redistribution terms, and key enforcement for the official build, are separate release decisions. This snapshot does not ship a license-key system.
+Staging-test candidate tracked by [issue #14](https://github.com/techixora/gitops-release-verification/issues/14). The gate was rehearsed in an isolated lab. No customer staging test, general trial, or Enterprise v1.0 release is represented by this branch. Enterprise source use and redistribution terms, and key enforcement for the official build, are separate release decisions. The local image candidate includes offline license verification. See [license checks and test scope](LICENSING-REHEARSAL.md). It has not been released.
 
 - [runner/](runner/) holds the Linux amd64 build recipe and compiled runner inputs.
 - [ci/](ci/) holds the CI entry point and offline tests. Invoke the gate only after the expected Argo CD staging sync.

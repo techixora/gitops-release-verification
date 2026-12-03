@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from collect_job import main as collect_main
+from license_check import permits
 
 def require(ok):
     if not ok:
@@ -42,6 +43,9 @@ def main():
         require([d["metadata"]["name"] for d in docs]==[a.job+"-target",a.job+"-approval",a.job])
         require(all(d.get("immutable") is True for d in docs[:2]))
         require(json.loads(docs[1]["data"]["approval.json"])==approve and approve["namespace"]==a.namespace)
+        if not permits(a.namespace, approve["app"]):
+            decision = dict(schema_version=1, promotion="hold", code="license_not_authorized")
+            raise ValueError("license not authorized")
         pod=docs[2]["spec"]["template"]["spec"]
         require(pod["serviceAccountName"]=="release-verifier" and len(pod["containers"])==1)
         require(pod["containers"][0]["name"]=="verifier")
