@@ -3,9 +3,11 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "runner"))
 from license_check import permits
 
 class LicenseCheckTest(unittest.TestCase):

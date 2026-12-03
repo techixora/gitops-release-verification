@@ -7,7 +7,7 @@ The official licensed image is the enforcement point. The standalone CI scripts 
 ## Test expectations
 
 - Verify the exact compiled image accepts the intended staging license and rejects missing, expired, wrong-app, and altered licenses. The license-specific rehearsal does not substitute for a complete Argo CD promotion test.
-- `ci/test_issuance_model.py` models 14-day trial and annual purchase eligibility, duplicate events, and retry behavior. Its inputs stand in for already verified events. It is not a webhook, checkout, mail verification service, or production issuer.
+- `tests/test_issuance_model.py` models 14-day trial and annual purchase eligibility, duplicate events, and retry behavior. Its inputs stand in for already verified events. It is not a webhook, checkout, mail verification service, or production issuer.
 - Managed signing happens outside the customer image. Keep certificate private keys, AWS account wiring, payment credentials, customer data, and test license files outside Git.
 
 Do not activate signup or payments from this review branch.
