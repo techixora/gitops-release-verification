@@ -1,0 +1,13 @@
+{
+  "server": "https://staging-kube.example.invalid:6443",
+  "app_namespace": "argocd",
+  "app": "sample-staging",
+  "namespace": "pilot-staging",
+  "deployment": "sample-api",
+  "container": "app",
+  "repository": "registry.example.invalid/pilot/sample",
+  "nodes": [
+    "staging-worker-01"
+  ],
+  "release_marker_url": "https://staging-app.example.invalid/version"
+}

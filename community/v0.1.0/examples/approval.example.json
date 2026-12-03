@@ -1,0 +1,24 @@
+{
+  "app_namespace": "argocd",
+  "app": "sample-staging",
+  "namespace": "pilot-staging",
+  "deployment": "sample-api",
+  "container": "app",
+  "repository": "registry.example.invalid/pilot/sample",
+  "index": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "deployment_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "platforms": {
+    "linux/amd64": {
+      "manifest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "config": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  },
+  "replicas": 2,
+  "revision": "4444444444444444444444444444444444444444",
+  "annotations": {
+    "verification.example.invalid/source": "example-only"
+  },
+  "after": "2026-01-01T00:00:00Z",
+  "deadline": "2026-01-01T00:01:30Z",
+  "release_marker": "sample-build-a"
+}
