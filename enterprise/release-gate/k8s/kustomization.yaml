@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../k8s
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: gitops-release-verification
+      techixora.com/edition: enterprise
+    includeTemplates: true
+images:
+  - name: registry.example.invalid/techixora/gitops-release-verifier
+    newName: ghcr.io/techixora/gitops-release-verifier-ce
+    digest: sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
