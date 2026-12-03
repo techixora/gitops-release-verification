@@ -62,7 +62,7 @@ class CollectTest(unittest.TestCase):
             approval=d/"approval.json"
             approval.write_text(json.dumps(fx.approval))
             reports=d/"reports"
-            cmd=[sys.executable,str(Path(__file__).resolve().parents[2] / "runner" / "src" / "collect_job.py"),"--context","kind-test",
+            cmd=[sys.executable,str(Path(__file__).resolve().parents[2] / "runtime" / "src" / "collect_job.py"),"--context","kind-test",
                  "--namespace","pilot-staging","--job","ixora-staging","--uid",JOB,
                  "--approval",str(approval),"--reports",str(reports),"--submitted-at",fx.submitted,
                  "--wait-seconds","0"]

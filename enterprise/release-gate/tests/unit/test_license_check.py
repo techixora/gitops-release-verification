@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runner" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "runtime" / "src"))
 from license_check import permits
 
 class LicenseCheckTest(unittest.TestCase):

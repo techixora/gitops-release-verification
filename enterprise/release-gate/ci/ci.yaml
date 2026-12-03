@@ -27,7 +27,7 @@ jobs:
       STAGING_NAMESPACE: ${{ vars.IXORA_STAGING_NAMESPACE }}
       ARGO_NAMESPACE: ${{ vars.IXORA_ARGO_NAMESPACE }}
       ARGO_APP: ${{ vars.IXORA_ARGO_APP }}
-      RUNNER_IMAGE: ${{ vars.IXORA_ENTERPRISE_RUNNER_IMAGE }}
+      RELEASE_GATE_IMAGE: ${{ vars.IXORA_ENTERPRISE_RELEASE_GATE_IMAGE }}
       STAGING_KUBECONFIG: ${{ vars.IXORA_STAGING_KUBECONFIG_PATH }}
       LICENSE_FILE: ${{ vars.IXORA_LICENSE_FILE_PATH }}
       APPROVAL_PATH: ${{ inputs.approval_path }}
@@ -62,8 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          : "${LICENSE_FILE:?}" "${RUNNER_IMAGE:?}" "${VERIFIER_JOB:?}"
-          [[ "$RUNNER_IMAGE" =~ ^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$ ]]
+          : "${LICENSE_FILE:?}" "${RELEASE_GATE_IMAGE:?}" "${VERIFIER_JOB:?}"
+          [[ "$RELEASE_GATE_IMAGE" =~ ^[a-z0-9][a-z0-9./:_-]+@sha256:[a-f0-9]{64}$ ]]
           [[ "$VERIFIER_JOB" =~ ^ixora-[a-z0-9][a-z0-9-]{0,27}$ ]]
           [[ "$(id -u)" != 0 ]]
           approval=$(realpath -e -- "$APPROVAL_PATH")
@@ -79,4 +79,4 @@ jobs:
             --mount "type=bind,src=$manifest,dst=/input/manifest.json,readonly" \
             --mount "type=bind,src=$out,dst=/output" \
             -e KUBECONFIG=/run/secrets/kubeconfig \
-            "$RUNNER_IMAGE" "$STAGING_CONTEXT" "$STAGING_NAMESPACE" /input/manifest.json /input/approval.json "$VERIFIER_JOB" /output/evidence
+            "$RELEASE_GATE_IMAGE" "$STAGING_CONTEXT" "$STAGING_NAMESPACE" /input/manifest.json /input/approval.json "$VERIFIER_JOB" /output/evidence
