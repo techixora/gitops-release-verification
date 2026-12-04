@@ -61,3 +61,41 @@ digest-pinned Enterprise image. Run `helm test` to verify that the signed licens
 is current and scoped to the configured staging app. The test has no Kubernetes
 API token and does not submit a verifier Job or promote anything. CI still needs
 to invoke the Enterprise Release Gate explicitly; it validates the license independently.
+
+### Existing Community Helm release: private-registry trial candidate
+
+Keep the same release name, namespace, target, approval inputs, and Community
+image. Start with a disposable staging cluster. The instructions below assume an
+approved private OCI registry already holds the Enterprise image and the trial
+operator supplied its verified `repository@sha256:…` reference. The current live
+trial delivers an image archive; this example does not create a registry or
+convert the browser session into registry credentials.
+
+Create the license Secret from the downloaded `ixora-license.json`. If the registry
+requires authentication, provision a separate, read-only image pull Secret in
+the same namespace. Keep both Secrets out of Git. Do not use the license or
+website verification code as a registry credential.
+
+Write these non-secret overrides to a local values file, replacing the example
+image with the approved digest-pinned reference:
+
+```yaml
+enterprise:
+  enabled: true
+  existingLicenseSecret: ixora-enterprise-trial
+  releaseGateImage: registry.example.invalid/techixora/enterprise-gate@sha256:<approved-digest>
+  pullSecret: ixora-enterprise-registry
+```
+
+Omit `pullSecret` if the registry does not require it. Confirm the kube context and
+review the rendered Community Job before applying anything. Pass the existing
+release values and inputs unchanged, adding only these Enterprise overrides.
+Upgrade the existing release with the reviewed chart checkout and run
+`helm test` on that release. Helm preflight verifies the license for the staging
+app; separately configure the Enterprise CI gate before relying on it for
+promotion decisions. Do not use this procedure for a production cluster.
+
+Qualification is pending: prove the Community Job keeps its UID and spec,
+the exact Enterprise image pulls with the separate credential, and valid
+versus missing or invalid licenses produce the expected outcomes.
+
