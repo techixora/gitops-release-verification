@@ -1,0 +1,9 @@
+# Existing staging app name; the Helm release namespace must match the license.
+app: ""
+license:
+  existingSecret: ""
+image:
+  # Complete digest-pinned reference, provided by the approved registry operator.
+  ref: ""
+  # Optional existing registry credential, separate from the license.
+  pullSecret: ""

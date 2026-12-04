@@ -1,0 +1,83 @@
+{{- $secret := required "Set license.existingSecret" .Values.license.existingSecret -}}
+{{- $image := required "Set image.ref to the approved digest-pinned Enterprise image" .Values.image.ref -}}
+{{- $app := required "Set app to the staging application in the license" .Values.app -}}
+{{- $name := "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" -}}
+{{- if or (not (kindIs "string" $app)) (not (regexMatch $name (toString $app))) -}}{{ fail "Invalid staging app name" }}{{- end -}}
+{{- if not (regexMatch $name $secret) -}}{{ fail "Invalid license Secret name" }}{{- end -}}
+{{- if and .Values.image.pullSecret (not (regexMatch $name .Values.image.pullSecret)) -}}{{ fail "Invalid image pull Secret name" }}{{- end -}}
+{{- if and .Values.image.pullSecret (eq $secret .Values.image.pullSecret) -}}{{ fail "Use a separate image pull Secret" }}{{- end -}}
+{{- if not (regexMatch "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$" $image) -}}{{ fail "Image must be pinned by SHA-256 digest" }}{{- end -}}
+{{- if has .Release.Namespace (list "default" "kube-system" "kube-public" "kube-node-lease") -}}{{ fail "Use a dedicated staging namespace" }}{{- end -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "ixora-ent-%s-%s" (.Release.Name | trunc 30 | trimSuffix "-") (sha256sum .Release.Name | trunc 8) | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 45
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.image.pullSecret }}
+      {{- if not (regexMatch $name .) }}{{ fail "Invalid Enterprise image pull Secret name" }}{{ end }}
+      imagePullSecrets:
+        - name: {{ . | quote }}
+      {{- end }}
+      containers:
+        - name: enterprise-license-preflight
+          image: {{ $image | quote }}
+          command: ["python3", "-IB", "-c"]
+          args:
+            - |
+              import sys
+              sys.path.insert(0, "/opt/ixora")
+              from license_check import permits
+              if not permits(sys.argv[1], sys.argv[2]):
+                  raise SystemExit("Enterprise license is missing, invalid, expired, or not scoped to this app")
+              print("Enterprise license preflight passed")
+            - {{ .Release.Namespace | quote }}
+            - {{ $app | quote }}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: enterprise-license
+              mountPath: /run/secrets
+              readOnly: true
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: enterprise-license
+          secret:
+            secretName: {{ $secret | quote }}
+            defaultMode: 288
+            optional: true
+            items:
+              - key: ixora-license.json
+                path: ixora-license.json
+        - name: temporary
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Mi
