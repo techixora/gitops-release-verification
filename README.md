@@ -25,6 +25,10 @@ This is the standalone distribution. The [Community Edition collection](https://
 
 Use the [Helm chart](helm-charts/) to create the scoped access, input ConfigMaps, and one verification Job in a single install. Provide your staging target, fresh approval record, and the verifier image path on GitHub Packages or your mirror.
 
+## Enterprise Trial (invite only)
+
+The [14-day Enterprise Trial](https://techixora.com/products/gitops-release-verification/enterprise-trial) is available to approved invitees for one staging application and namespace. Use the trial page to verify your work email and download your signed license, the tested Enterprise image, and the Helm chart. Cloning this repository or installing Community Edition does not activate Enterprise.
+
 ## Verify each new release through CI
 
 Install the read-only permissions once. You do not need to reinstall the verifier when you release a new build of the same staging application.
