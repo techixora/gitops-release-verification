@@ -64,6 +64,8 @@ to invoke the Enterprise Release Gate explicitly; it validates the license indep
 
 ### Existing Community Helm release: private-registry trial candidate
 
+**Do not apply this in-place upgrade on a customer release.** Disposable Kubernetes testing with Helm 3.19 showed that the same-release upgrade preserves the existing Community Job, but recreates it if it is missing. A finished Community Job expires after one hour by default, so the upgrade can start a new Job with old approval inputs. The values below are for isolated qualification only.
+
 Keep the same release name, namespace, target, approval inputs, and Community
 image. Start with a disposable staging cluster. The instructions below assume an
 approved private OCI registry already holds the Enterprise image and the trial
@@ -95,7 +97,5 @@ Upgrade the existing release with the reviewed chart checkout and run
 app; separately configure the Enterprise CI gate before relying on it for
 promotion decisions. Do not use this procedure for a production cluster.
 
-Qualification is pending: prove the Community Job keeps its UID and spec,
-the exact Enterprise image pulls with the separate credential, and valid
-versus missing or invalid licenses produce the expected outcomes.
+Offline Helm rendering preserved all ten Community resources. In a disposable cluster, the present Job kept its UID, but removing the Job before the next upgrade simulated TTL cleanup and Helm created a new Job with a different UID. Stop before using this path on an existing customer release. A revised candidate must pass both lifecycle cases, then verify the exact private Enterprise image pulls and valid versus missing licenses produce the expected outcomes.
 
