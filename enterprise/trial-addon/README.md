@@ -24,10 +24,22 @@ helm --kube-context "$STAGING_CONTEXT" upgrade --install ixora-enterprise-trial 
   --set-string image.ref="$ENTERPRISE_IMAGE_BY_DIGEST" \
   --set-string image.pullSecret="$ENTERPRISE_PULL_SECRET"
 helm --kube-context "$STAGING_CONTEXT" test ixora-enterprise-trial \
-  --namespace "$STAGING_NAMESPACE" --logs
+  --namespace "$STAGING_NAMESPACE"
 ```
 
-If a pull Secret is unnecessary, omit that override. Qualification must verify
-the original Community Job stays unchanged when present and is not recreated
-after cleanup, the exact private image pulls, and valid and missing licenses
-produce the expected results. Do not use this candidate for production.
+If a pull Secret is unnecessary, omit that override. Run `helm test` without
+`--logs`: Helm removes successful hook Pods, and a subsequent log lookup can
+report an error even when the preflight itself passed.
+
+The Job has a 45-second deadline that includes scheduling and pulling the
+image. If it fails to start, check the Job and Pod events before attributing
+the failure to the license. A pull failure or `DeadlineExceeded` is not a
+license rejection. Cold pulls on slower customer registries have not been
+qualified.
+
+Isolated qualification on December 4, 2026 (Eastern): the add-on preserved the
+existing Community Job and did not recreate it after cleanup. A separate run
+pulled the exact Enterprise pilot image from an authenticated test registry,
+rejected a missing license, and accepted a signed trial license. These checks
+did not deploy the add-on to the live platform or qualify a hosted private
+registry for customers. Do not use this candidate for production.
