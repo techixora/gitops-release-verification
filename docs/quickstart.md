@@ -53,7 +53,7 @@ kubectl --context "$STAGING_CONTEXT" -n "$APP_NAMESPACE" get deployment "$DEPLOY
 Staging nodes that can reach GitHub Packages can pull the compiled verifier without a GitHub token or an import step. Use the verified Linux x86-64 image by digest:
 
 ```sh
-export PINNED_IMAGE=ghcr.io/techixora/gitops-release-verifier-ce@sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
+export PINNED_IMAGE=ghcr.io/techixora/gitops-release-verifier-ce@sha256:1e5201b5878c4339f3a315071d6a5077d117ca0c53d04cf08fb38c289786ba92
 ```
 
 ### Optional: import the image into your own registry
@@ -61,15 +61,15 @@ export PINNED_IMAGE=ghcr.io/techixora/gitops-release-verifier-ce@sha256:b041bb17
 Download the image and checksum file, then verify the specific image archive. Replace the destination registry below. Follow your registry's normal login process for the import; do not put credentials in the examples or source control.
 
 ```sh
-RELEASE=https://github.com/techixora/community-edition/releases/download/v0.1.0
+RELEASE=https://github.com/techixora/gitops-release-verification/releases/download/v0.1.1
 OCI=techixora-gitops-release-verifier-ce-linux-amd64.oci.tar
 curl -fLO "$RELEASE/$OCI"
 curl -fLO "$RELEASE/SHA256SUMS"
 awk -v asset="$OCI" '$2 == asset' SHA256SUMS | sha256sum -c -
 
 REGISTRY_IMAGE=registry.team.example/infra/ixora-release-verifier
-DIGEST=sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
-skopeo copy --preserve-digests "oci-archive:$OCI" "docker://$REGISTRY_IMAGE:v0.1.0"
+DIGEST=sha256:1e5201b5878c4339f3a315071d6a5077d117ca0c53d04cf08fb38c289786ba92
+skopeo copy --preserve-digests "oci-archive:$OCI" "docker://$REGISTRY_IMAGE:v0.1.1"
 export PINNED_IMAGE="$REGISTRY_IMAGE@$DIGEST"
 test "$(skopeo inspect --format '{{.Digest}}' "docker://$PINNED_IMAGE")" = "$DIGEST"
 ```
@@ -165,12 +165,12 @@ Once the Job is terminal (Complete or Failed), stop the watch with Ctrl+C. Retri
 ```sh
 kubectl --context "$STAGING_CONTEXT" -n "$APP_NAMESPACE" logs "job/ixora-$RUN" > verification.log
 python3 scripts/extract-reports.py reports < verification.log
-ls -l reports/report.pdf reports/report.json
+ls -l reports/report.md reports/report.pdf reports/report.json
 python3 -m json.tool reports/report.json
 kubectl --context "$STAGING_CONTEXT" delete -f run.json --ignore-not-found
 ```
 
-Open `reports/report.pdf` for a readable result. Keep the PDF, JSON and Job logs private to authorized readers. A pass means the evidence agrees. A failure means the evidence shows a mismatch. An inconclusive result means there was not enough evidence to decide. If the Pod never starts or the Job emits no reports, the check is incomplete.
+Open `reports/report.md` to read the outcome, checks and reasons, and follow its relative links to the PDF and JSON. Keep the three files together and restrict the reports and Job logs to authorized readers. The extractor preserves the PDF supplied by the image and the exact JSON evidence from its log. The v0.1.1 verifier generates the branded PDF. Extracting an older log preserves its original PDF. A pass means the evidence agrees. A failure means the evidence shows a mismatch. An inconclusive result means there was not enough evidence to decide. If the Pod never starts or the Job emits no reports, the check is incomplete.
 
 | If you see | Check first |
 | --- | --- |

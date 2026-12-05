@@ -4,7 +4,7 @@
 
 **Community Edition · Free, self-managed verification solution**
 
-Check whether the release you approved is the one your staging application is actually serving. Community Edition runs as an on-demand, read-only Kubernetes Job for one non-production Argo CD application. It compares the registry, declared deployment, running Pods, and a fresh HTTPS response, then produces a PDF report and separate JSON evidence.
+Check whether the release you approved is the one your staging application is actually serving. Community Edition runs as an on-demand, read-only Kubernetes Job for one non-production Argo CD application. It compares the registry, declared deployment, running Pods, and a fresh HTTPS response, then emits a PDF report and separate JSON evidence. The repository extractor also writes a Markdown summary with links to both files.
 
 ## Clone this product
 
@@ -13,7 +13,7 @@ git clone https://github.com/techixora/gitops-release-verification.git
 cd gitops-release-verification
 ```
 
-This is the standalone distribution. The [Community Edition collection](https://github.com/techixora/community-edition) remains available, and its existing GitHub Release still hosts the compiled download.
+This is the standalone distribution. The [Community Edition collection](https://github.com/techixora/community-edition) hosts the original v0.1.0 download. Use the [v0.1.1 release](https://github.com/techixora/gitops-release-verification/releases/tag/v0.1.1) for the updated reports.
 
 ## Getting started
 
@@ -37,7 +37,7 @@ Install the read-only permissions once. You do not need to reinstall the verifie
 
 1. For each new release, prepare a fresh approval record with the approved image digests, Git revision, build ID, and a current verification window.
 2. After Argo CD syncs that release to staging, have your pipeline start a new verifier Job with a unique run ID.
-3. Collect that run's PDF report and separate JSON evidence. The Job exits when the check finishes; your pipeline can start another Job for the next release.
+3. Collect `report.md` for the readable summary, `report.pdf` for sharing, and `report.json` for machine-readable evidence. The Job exits when the check finishes; your pipeline can start another Job for the next release.
 
 Start with the [CI template](ci/ci.yaml) and [CI integration guide](ci/). The template runs on demand as shipped. To run it automatically, wire the verification step after the staging deployment and Argo CD sync in your own pipeline. For a manual rerun, follow [the quickstart](docs/quickstart.md#7-run-one-fresh-verification) with a fresh approval window and run ID.
 
@@ -75,7 +75,7 @@ flowchart TD
     end
 
     JOB -->|"Read image manifests by digest"| REGISTRY["Application image registry"]
-    JOB -->|"Report data in Job logs"| REPORT["Separate PDF report and JSON evidence"]
+    JOB -->|"Report data in Job logs"| REPORT["PDF, Markdown and JSON reports"]
     classDef default fill:#ffffff,stroke:#000000,color:#000000
     style STAGING fill:#ffffff,stroke:#000000,color:#000000
     linkStyle default stroke:#000000,color:#000000

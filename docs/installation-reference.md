@@ -40,7 +40,7 @@ python3 scripts/extract-reports.py reports < verification.log
 kubectl --context "$STAGING_CONTEXT" delete -f run.json --ignore-not-found
 ```
 
-Add --trust-configmap ixora-trust to the first line only when you configured custom trust. A pass confirms agreement across all evidence. A failure reports mismatched evidence. Missing or insufficient evidence is inconclusive, never a pass. Keep logs and reports private to authorized readers; if a Job is killed before it produces both outputs, the verification is incomplete.
+Add --trust-configmap ixora-trust to the first line only when you configured custom trust. A pass confirms agreement across all evidence. A failure reports mismatched evidence. Missing or insufficient evidence is inconclusive, never a pass. Keep logs and reports private to authorized readers; the extractor writes `report.md`, `report.pdf`, and `report.json` into the new report directory. An incomplete verifier log cannot be extracted.
 
 Uninstall by deleting the rendered access.json and any trust ConfigMap you created for this verifier after all Jobs finish. This does not remove your application or Argo CD.
 

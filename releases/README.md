@@ -1,10 +1,10 @@
 # Community Edition releases
 
-The compiled downloads are published in the Community Edition umbrella repository. The current release is [v0.1.0](https://github.com/techixora/community-edition/releases/tag/v0.1.0).
+[Community Edition v0.1.1](https://github.com/techixora/gitops-release-verification/releases/tag/v0.1.1) includes the Linux amd64 verifier, the Helm chart and their checksums.
 
-- [Linux x86-64 OCI verifier image](https://github.com/techixora/community-edition/releases/download/v0.1.0/techixora-gitops-release-verifier-ce-linux-amd64.oci.tar)
-- [SHA-256 checksums](https://github.com/techixora/community-edition/releases/download/v0.1.0/SHA256SUMS)
-- [Third-party Debian source](https://github.com/techixora/community-edition/releases/download/v0.1.0/debian-bookworm-corresponding-source.tar)
+- [Linux x86-64 OCI verifier image](https://github.com/techixora/gitops-release-verification/releases/download/v0.1.1/techixora-gitops-release-verifier-ce-linux-amd64.oci.tar)
+- [SHA-256 checksums](https://github.com/techixora/gitops-release-verification/releases/download/v0.1.1/SHA256SUMS)
+- [Third-party Debian source](https://github.com/techixora/gitops-release-verification/releases/download/v0.1.1/debian-bookworm-corresponding-source.tar)
 - [Image manifest digest and registry import guidance](IMAGE.txt)
 - [Distribution notices](../licenses/RELEASE-NOTICE.md)
 
@@ -12,7 +12,7 @@ You can browse the [Kubernetes configuration](../k8s/) and follow the [quickstar
 
 ## Direct registry access
 
-- Helm: `oci://ghcr.io/techixora/charts/gitops-release-verification`, version `0.1.0`.
-- Verifier: `ghcr.io/techixora/gitops-release-verifier-ce:v0.1.0`. Use the exact digest in [IMAGE.txt](IMAGE.txt) for deployments.
+- Helm: `oci://ghcr.io/techixora/charts/gitops-release-verification`, version `0.1.1`.
+- Verifier: `ghcr.io/techixora/gitops-release-verifier-ce:v0.1.1`. Use the exact digest in [IMAGE.txt](IMAGE.txt) for deployments.
 
 The archive remains available for offline use or mirroring. Follow the [Helm guide](../helm-charts/) to deploy.

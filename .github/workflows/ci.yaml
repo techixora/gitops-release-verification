@@ -1,15 +1,33 @@
 name: Community Edition package checks
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Runner for the offline package checks
+        type: choice
+        default: ixora-ci
+        options:
+          - ixora-ci
+          - ubuntu-24.04
 permissions:
   contents: read
 jobs:
   offline:
-    runs-on: [self-hosted, linux, x64, ixora-ci]
+    runs-on: ${{ fromJSON(inputs.runner == 'ubuntu-24.04' && '["ubuntu-24.04"]' || '["self-hosted","linux","x64","ixora-ci"]') }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Use Ubuntu's Python and PyYAML
+        if: inputs.runner == 'ubuntu-24.04'
+        run: |
+          if ! /usr/bin/python3 -c 'import yaml'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends python3-yaml
+          fi
+          echo /usr/bin >> "$GITHUB_PATH"
       - name: Verify published Kubernetes manifest examples
         run: PYTHONDONTWRITEBYTECODE=1 python3 test/test_public_setup.py
+      - name: Verify the Community report bundle
+        run: python3 -B -m unittest discover -s community/current -p 'test_*.py'

@@ -20,7 +20,7 @@ export VERIFIER_REPOSITORY=ghcr.io/techixora/gitops-release-verifier-ce
 export RUN="verify-$(date -u +%H%M%S)"
 
 helm --kube-context "$STAGING_CONTEXT" install "$RUN" oci://ghcr.io/techixora/charts/gitops-release-verification \
-  --version 0.1.0 \
+  --version 0.1.1 \
   --namespace "$APP_NAMESPACE" \
   --set-file targetJSON=target.json \
   --set-file approvalJSON=approval.json \
@@ -38,6 +38,8 @@ kubectl --context "$STAGING_CONTEXT" -n "$APP_NAMESPACE" logs "job/ixora-$RUN" >
 python3 scripts/extract-reports.py reports < verification.log
 helm --kube-context "$STAGING_CONTEXT" uninstall "$RUN" --namespace "$APP_NAMESPACE"
 ```
+
+The repository extractor writes `reports/report.md`, `reports/report.pdf`, and `reports/report.json`. Keep the three files together so the Markdown links open the matching evidence.
 
 For the next release, supply a new approval and use a new Helm release name and a fresh run window. Do not upgrade an existing verification Job in place. No Service or Ingress is installed.
 
