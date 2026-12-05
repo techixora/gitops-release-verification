@@ -165,12 +165,12 @@ Once the Job is terminal (Complete or Failed), stop the watch with Ctrl+C. Retri
 ```sh
 kubectl --context "$STAGING_CONTEXT" -n "$APP_NAMESPACE" logs "job/ixora-$RUN" > verification.log
 python3 scripts/extract-reports.py reports < verification.log
-ls -l reports/report.pdf reports/report.json
+ls -l reports/report.md reports/report.pdf reports/report.json
 python3 -m json.tool reports/report.json
 kubectl --context "$STAGING_CONTEXT" delete -f run.json --ignore-not-found
 ```
 
-Open `reports/report.pdf` for a readable result. Keep the PDF, JSON and Job logs private to authorized readers. A pass means the evidence agrees. A failure means the evidence shows a mismatch. An inconclusive result means there was not enough evidence to decide. If the Pod never starts or the Job emits no reports, the check is incomplete.
+Open `reports/report.md` to read the outcome, checks and reasons, and follow its relative links to the PDF and JSON. Keep the three files together and restrict the reports and Job logs to authorized readers. The extractor preserves the PDF supplied by the image and the exact JSON evidence from its log. The published v0.1.0 image keeps its original PDF layout. The branded PDF is part of the [successor verifier build](../community/current/). A pass means the evidence agrees. A failure means the evidence shows a mismatch. An inconclusive result means there was not enough evidence to decide. If the Pod never starts or the Job emits no reports, the check is incomplete.
 
 | If you see | Check first |
 | --- | --- |

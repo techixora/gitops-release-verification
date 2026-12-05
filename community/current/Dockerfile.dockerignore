@@ -1,0 +1,14 @@
+**
+!community/
+!community/v0.1.0/
+!community/v0.1.0/collect.py
+!community/v0.1.0/verify.py
+!community/v0.1.0/community.py
+!community/v0.1.0/CYTHON-WHEEL.sha256
+!community/current/
+!community/current/*.whl
+!community/current/reporting_cli.py
+!community/current/reports_pdf.py
+!community/current/tech-ixora-mark.jpg
+!scripts/
+!scripts/community_report_note.py

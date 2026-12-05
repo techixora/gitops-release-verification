@@ -39,6 +39,8 @@ python3 scripts/extract-reports.py reports < verification.log
 helm --kube-context "$STAGING_CONTEXT" uninstall "$RUN" --namespace "$APP_NAMESPACE"
 ```
 
+The repository extractor writes `reports/report.md`, `reports/report.pdf`, and `reports/report.json`. Keep the three files together so the Markdown links open the matching evidence.
+
 For the next release, supply a new approval and use a new Helm release name and a fresh run window. Do not upgrade an existing verification Job in place. No Service or Ingress is installed.
 
 ### Optional private CA
