@@ -49,53 +49,18 @@ If your app or registry uses a company CA, leave `app_ca_file` and `registry_ca_
 
 See the [Tech Ixora Community Edition License](LICENSE) and the [third-party distribution notice](THIRD-PARTY-NOTICE.md).
 
-## Enterprise license preflight (staging candidate)
+## Enterprise Trial for existing Community installs
 
-Community is the default and does not need a license or the Enterprise image.
-Enable the optional preflight on the **existing** Helm release only after
-creating a Secret named by `enterprise.existingLicenseSecret` in that release's
-namespace. The Secret must contain `ixora-license.json`. Do not pass the license
-contents as Helm values, commit them to Git, or use the Secret as an image pull
-credential. Configure `enterprise.releaseGateImage` with the approved
-digest-pinned Enterprise image. Run `helm test` to verify that the signed license
-is current and scoped to the configured staging app. The test has no Kubernetes
-API token and does not submit a verifier Job or promote anything. CI still needs
-to invoke the Enterprise Release Gate explicitly; it validates the license independently.
+Keep this Community Helm release unchanged. Verify your work email through the
+[invite-only Enterprise Trial](https://techixora.com/products/gitops-release-verification/enterprise-trial),
+download the signed license, then follow the
+[Enterprise Helm add-on guide](../enterprise/trial-addon/) to install it as a
+separate release in the licensed staging namespace. Kubernetes pulls the
+digest-pinned Enterprise image from GitHub Container Registry. No registry
+login, image archive, or separate chart download is needed for this path.
 
-### Existing Community Helm release: private-registry trial candidate
-
-**Do not apply this in-place upgrade on a customer release.** Disposable Kubernetes testing with Helm 3.19 showed that the same-release upgrade preserves the existing Community Job, but recreates it if it is missing. A finished Community Job expires after one hour by default, so the upgrade can start a new Job with old approval inputs. The values below are for isolated qualification only.
-
-Keep the same release name, namespace, target, approval inputs, and Community
-image. Start with a disposable staging cluster. The instructions below assume an
-approved private OCI registry already holds the Enterprise image and the trial
-operator supplied its verified `repository@sha256:…` reference. The current live
-trial delivers an image archive; this example does not create a registry or
-convert the browser session into registry credentials.
-
-Create the license Secret from the downloaded `ixora-license.json`. If the registry
-requires authentication, provision a separate, read-only image pull Secret in
-the same namespace. Keep both Secrets out of Git. Do not use the license or
-website verification code as a registry credential.
-
-Write these non-secret overrides to a local values file, replacing the example
-image with the approved digest-pinned reference:
-
-```yaml
-enterprise:
-  enabled: true
-  existingLicenseSecret: ixora-enterprise-trial
-  releaseGateImage: registry.example.invalid/techixora/enterprise-gate@sha256:<approved-digest>
-  pullSecret: ixora-enterprise-registry
-```
-
-Omit `pullSecret` if the registry does not require it. Confirm the kube context and
-review the rendered Community Job before applying anything. Pass the existing
-release values and inputs unchanged, adding only these Enterprise overrides.
-Upgrade the existing release with the reviewed chart checkout and run
-`helm test` on that release. Helm preflight verifies the license for the staging
-app; separately configure the Enterprise CI gate before relying on it for
-promotion decisions. Do not use this procedure for a production cluster.
-
-Offline Helm rendering preserved all ten Community resources. In a disposable cluster, the present Job kept its UID, but removing the Job before the next upgrade simulated TTL cleanup and Helm created a new Job with a different UID. Stop before using this path on an existing customer release. A revised candidate must pass both lifecycle cases, then verify the exact private Enterprise image pulls and valid versus missing licenses produce the expected outcomes.
-
+Do not upgrade the Community release in place to activate Enterprise. Helm can
+recreate the Community verification Job after its normal cleanup, which can
+rerun verification with stale approval inputs. The separate add-on avoids
+that. Its Helm test checks the license but does not enable the
+[Enterprise CI release gate](../enterprise/release-gate/README.md).

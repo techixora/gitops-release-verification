@@ -27,7 +27,9 @@ Use the [Helm chart](helm-charts/) to create the scoped access, input ConfigMaps
 
 ## Enterprise Trial (invite only)
 
-The [14-day Enterprise Trial](https://techixora.com/products/gitops-release-verification/enterprise-trial) is available to approved invitees for one staging application and namespace. Use the trial page to verify your work email and download your signed license, the tested Enterprise image, and the Helm chart. Cloning this repository or installing Community Edition does not activate Enterprise. If you already run Community, the [Enterprise Helm add-on](enterprise/trial-addon/) can use your signed license and pull the official Enterprise image without modifying your Community release.
+The [14-day Enterprise Trial](https://techixora.com/products/gitops-release-verification/enterprise-trial) is invite-only for one staging application and namespace. Verify your work email on the trial page and download your signed license.
+
+If you already run Community Edition, keep that release as-is. Follow the [Enterprise Helm add-on guide](enterprise/trial-addon/) to install the separate add-on from this repository. Kubernetes pulls the digest-pinned Enterprise image from GitHub Container Registry without a registry login. No image archive or separate chart download is required for this path. The trial page still offers the packaged download as an alternative. Cloning the repository or installing Community does not activate Enterprise.
 
 ## Verify each new release through CI
 
