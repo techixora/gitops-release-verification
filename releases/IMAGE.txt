@@ -1,7 +1,7 @@
 Format: OCI archive, Linux x86-64 (amd64).
-Manifest: sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
-Config: sha256:97ba0d2f93f03d425ccd5f1575eab9b8e8fe1a34a7cc508ded57af36c2627ea0
-Archive SHA-256: ebe2d7c5a9d09ade9c123927e929d7847322a0e5887ca5fb79bdb56c4e5305af
+Manifest: sha256:1e5201b5878c4339f3a315071d6a5077d117ca0c53d04cf08fb38c289786ba92
+Config: sha256:0e09dd90b64cab21db77b8512e4f72f4e0c7861a0962b153453acf375977ad55
+Archive SHA-256: b5cce8efd3c571de123b4a07c73057f865ac72a160ecfe26ff6f47cd8f93688f
 
 Verify the release checksums before importing the archive.
 The Kubernetes Job must use the manifest digest, not the config digest or a mutable tag.

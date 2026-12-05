@@ -13,7 +13,7 @@ git clone https://github.com/techixora/gitops-release-verification.git
 cd gitops-release-verification
 ```
 
-This is the standalone distribution. The [Community Edition collection](https://github.com/techixora/community-edition) remains available, and its existing GitHub Release still hosts the compiled download.
+This is the standalone distribution. The [Community Edition collection](https://github.com/techixora/community-edition) hosts the original v0.1.0 download. Use the [v0.1.1 release](https://github.com/techixora/gitops-release-verification/releases/tag/v0.1.1) for the updated reports.
 
 ## Getting started
 

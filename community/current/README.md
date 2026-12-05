@@ -1,6 +1,6 @@
 # Community report build
 
-This source builds the successor to the v0.1.0 Community verifier. It uses the same evidence collection, verdict implementation, exit codes and JSON/PDF log format. The image generates the branded PDF. The repository extractor renders Markdown from the emitted JSON and writes the original PDF and JSON alongside it.
+This source builds the v0.1.1 Community verifier. It uses the same evidence collection, verdict implementation, exit codes and JSON/PDF log format. The image generates the branded PDF. The repository extractor renders Markdown from the emitted JSON and writes the original PDF and JSON alongside it.
 
 ## Build on Linux amd64
 
@@ -19,4 +19,4 @@ docker build --platform linux/amd64 -f community/current/Dockerfile -t ixora-com
 python3 -B -m unittest discover -s community/current -p 'test_*.py'
 ```
 
-The tests exercise report extraction without Kubernetes. The maintained [setup guide](../../docs/quickstart.md) uses the published image until its successor has a release digest. Image and chart publication belong to the Community release process.
+The tests exercise report extraction without Kubernetes. The [setup guide](../../docs/quickstart.md) pins the v0.1.1 Linux amd64 image. The [release downloads](../../releases/) include the chart, image archive and checksums.

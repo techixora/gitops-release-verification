@@ -20,7 +20,7 @@ export VERIFIER_REPOSITORY=ghcr.io/techixora/gitops-release-verifier-ce
 export RUN="verify-$(date -u +%H%M%S)"
 
 helm --kube-context "$STAGING_CONTEXT" install "$RUN" oci://ghcr.io/techixora/charts/gitops-release-verification \
-  --version 0.1.0 \
+  --version 0.1.1 \
   --namespace "$APP_NAMESPACE" \
   --set-file targetJSON=target.json \
   --set-file approvalJSON=approval.json \

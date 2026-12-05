@@ -4,7 +4,7 @@ approvalJSON: ""
 image:
   # Registry path for the imported verifier image, without tag or digest.
   repository: ""
-  digest: sha256:b041bb17560b1029a8f635bb96d499d450cc283a4b7a545f35a7fadfa8525eca
+  digest: sha256:1e5201b5878c4339f3a315071d6a5077d117ca0c53d04cf08fb38c289786ba92
   # Optional existing Kubernetes pull Secret in the staging workload namespace.
   pullSecret: ""
 trust:
