@@ -1,0 +1,5 @@
+apiVersion: v2
+name: ixora-enterprise-trial
+description: Opt-in Tech Ixora Enterprise license preflight for an existing staging application
+type: application
+version: 0.1.0

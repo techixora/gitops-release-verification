@@ -1,10 +1,10 @@
 # Enterprise Release Gate
 
-Staging-test candidate tracked by [issue #14](https://github.com/techixora/gitops-release-verification/issues/14). The gate was rehearsed in an isolated lab. No customer staging test, general trial, or Enterprise v1.0 release is represented by this branch. Enterprise source use and redistribution terms, and key enforcement for the official build, are separate release decisions. The local image candidate includes offline license verification. See [license checks and test scope](LICENSING-REHEARSAL.md). It has not been released.
+Staging pilot tracked by [issue #14](https://github.com/techixora/gitops-release-verification/issues/14). For the public compiled image and opt-in installation beside Community, see the [Enterprise Trial Helm add-on](../trial-addon/). The runtime requires a signed license before authorizing promotion. This is not an Enterprise v1.0 release or a production deployment guide.
 
 - [runtime/](runtime/) holds the Linux amd64 build recipe and compiled runtime inputs.
 - [ci.yaml](ci.yaml) is the single example CI workflow. Runtime code is under [runtime/src/](runtime/src/). Invoke the gate only after the expected Argo CD staging sync.
-- Use the repository’s existing [Kubernetes manifests](../../k8s/), [Helm chart](../../helm-charts/), and [Community quickstart](../../docs/quickstart.md) for the verifier Job. The runner and verifier are separate images; this does not add a separate Enterprise chart.
+- Use the repository’s existing [Kubernetes manifests](../../k8s/), [Helm chart](../../helm-charts/), and [Community quickstart](../../docs/quickstart.md) for the verifier Job. The runner and verifier are separate images; the add-on preflight does not replace the Community chart or the CI runner.
 
 The runner takes the staging context, namespace, rendered verifier Job list, approval JSON, Job name, and a fresh output directory, in that order. Supply a staging-only kubeconfig from CI at runtime, not from Git or the image. Use read-only inputs and a private writable output mount owned by UID 65532. Only exit 0 allows continuation. Preserve decision.json and any PDF and JSON evidence in private CI artifacts. Do not enable automatic rollback. Confirm the app's trusted HTTPS JSON release marker and direct digest manifest access from the verifier before the staging test.
 

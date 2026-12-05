@@ -101,7 +101,10 @@ def run(a):
     report = load(a.reports/"report.json")
     if {"pass": 0, "fail": 1, "inconclusive": 2}.get(report.get("decision")) != identity[1]:
         raise Hold("report_disagrees_with_container_exit_code")
-    r = decide(load(a.approval), report, bounded(a.reports/"report.pdf", 2_000_000),
+    approval = load(a.approval)
+    if approval.get("namespace") != a.namespace:
+        raise Hold("approval_namespace_mismatch")
+    r = decide(approval, report, bounded(a.reports/"report.pdf", 2_000_000),
                state, a.submitted_at, datetime.now(timezone.utc))
     return dict(r, job_uid=a.uid, pod_uid=identity[0])
 
