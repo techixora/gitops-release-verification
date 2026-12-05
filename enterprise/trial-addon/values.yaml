@@ -3,7 +3,7 @@ app: ""
 license:
   existingSecret: ""
 image:
-  # Complete digest-pinned reference, provided by the approved registry operator.
-  ref: ""
+  # Public compiled pilot; the runtime requires a signed trial license.
+  ref: "ghcr.io/techixora/gitops-release-verification-enterprise@sha256:63e2d9d389b9b7c11984fe2e69aafcea5aac923cb3a2523fb58e44667007d1bf"
   # Optional existing registry credential, separate from the license.
   pullSecret: ""

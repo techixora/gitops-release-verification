@@ -6,6 +6,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from license_check import permits
 
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 REVISION = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
@@ -44,6 +45,9 @@ def decide(approval, report, pdf, job_state, submitted_at, now):
     try:
         if not isinstance(approval, dict) or not isinstance(report, dict):
             raise Invalid("invalid_document")
+        namespace, app = approval.get("namespace"), approval.get("app")
+        if not isinstance(namespace, str) or not isinstance(app, str) or not permits(namespace, app):
+            return result("hold", "license_not_authorized")
         if type(report.get("schema_version")) is not int or report["schema_version"] != 1:
             raise Invalid("unsupported_report_schema")
         after, deadline, submitted = date(approval["after"]), date(approval["deadline"]), date(submitted_at)

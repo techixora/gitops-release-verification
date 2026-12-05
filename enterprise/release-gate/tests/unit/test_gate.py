@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -17,7 +18,10 @@ class GateTest(unittest.TestCase):
     def setUp(self):
         self.now = datetime.now(timezone.utc)
         iso = lambda seconds: stamp(self.now + timedelta(seconds=seconds))
-        self.approval = dict(revision="a"*40, index="sha256:"+"1"*64,
+        verifier = patch("gate.permits", return_value=True)
+        self.permits = verifier.start()
+        self.addCleanup(verifier.stop)
+        self.approval = dict(namespace="pilot-staging", app="addon-staging", revision="a"*40, index="sha256:"+"1"*64,
                              deployment_digest="sha256:"+"2"*64, after=iso(-30), deadline=iso(120))
         self.report = dict(schema_version=1, decision="pass", started_at=iso(-15), finished_at=iso(-5),
                            approved_index=self.approval["index"],
@@ -32,6 +36,16 @@ class GateTest(unittest.TestCase):
 
     def test_pass(self):
         self.assertEqual(self.check()["promotion"], "allow")
+
+    def test_unauthorized_release_holds_even_with_passing_evidence(self):
+        self.permits.return_value = False
+        self.assertEqual(self.check()["code"], "license_not_authorized")
+        self.permits.assert_called_once_with("pilot-staging", "addon-staging")
+
+    def test_absent_scope_holds(self):
+        del self.approval["app"]
+        self.assertEqual(self.check()["code"], "license_not_authorized")
+        self.permits.assert_not_called()
 
     def test_mismatch(self):
         self.report["decision"] = "fail"
@@ -79,7 +93,8 @@ class GateTest(unittest.TestCase):
             cmd=[sys.executable,str(Path(__file__).resolve().parents[2] / "runtime" / "src" / "gate.py"),"--approval",str(a),"--report",str(r),
                  "--pdf",str(p),"--job-state","Complete","--submitted-at",self.submitted]
             first = subprocess.run(cmd, capture_output=True, text=True)
-            self.assertEqual(first.returncode, 0, first.stderr+first.stdout)
+            self.assertEqual(first.returncode, 1, first.stderr+first.stdout)
+            self.assertEqual(json.loads(first.stdout)["code"], "license_not_authorized")
             r.write_text('{"decision":"fail","decision":"pass"}')
             second = subprocess.run(cmd, capture_output=True, text=True)
             self.assertEqual(second.returncode, 1)
@@ -97,7 +112,7 @@ class GateTest(unittest.TestCase):
                 report = json.loads((docs/"report.json").read_text())
                 start = datetime.fromisoformat(report["started_at"].replace("Z","+00:00"))
                 end = datetime.fromisoformat(report["finished_at"].replace("Z","+00:00"))
-                approval = dict(revision=report["samples"][0]["revision"], index=report["approved_index"],
+                approval = dict(namespace="pilot-staging", app="addon-staging", revision=report["samples"][0]["revision"], index=report["approved_index"],
                                 deployment_digest=report["approved_deployment_digest"],
                                 after=stamp(start-timedelta(seconds=10)), deadline=stamp(end+timedelta(seconds=10)))
                 verdict = decide(approval, report, (docs/"report.pdf").read_bytes(),

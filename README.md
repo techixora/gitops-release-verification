@@ -27,7 +27,7 @@ Use the [Helm chart](helm-charts/) to create the scoped access, input ConfigMaps
 
 ## Enterprise Trial (invite only)
 
-The [14-day Enterprise Trial](https://techixora.com/products/gitops-release-verification/enterprise-trial) is available to approved invitees for one staging application and namespace. Use the trial page to verify your work email and download your signed license, the tested Enterprise image, and the Helm chart. Cloning this repository or installing Community Edition does not activate Enterprise.
+The [14-day Enterprise Trial](https://techixora.com/products/gitops-release-verification/enterprise-trial) is available to approved invitees for one staging application and namespace. Use the trial page to verify your work email and download your signed license, the tested Enterprise image, and the Helm chart. Cloning this repository or installing Community Edition does not activate Enterprise. If you already run Community, the [Enterprise Helm add-on](enterprise/trial-addon/) can use your signed license and pull the official Enterprise image without modifying your Community release.
 
 ## Verify each new release through CI
 

@@ -33,6 +33,7 @@ class CollectTest(unittest.TestCase):
     def invoke(self, mode="pass"):
         fx=test_gate.GateTest()
         fx.setUp()
+        self.addCleanup(fx.doCleanups)
         state="Complete"
         code=0
         if mode in ("stale","inconclusive"):
@@ -46,6 +47,7 @@ class CollectTest(unittest.TestCase):
         pod=dict(metadata=pm,status=dict(containerStatuses=[dict(name="verifier",state=dict(terminated=dict(exitCode=code)))]))
         logs=json.dumps(fx.report)+"\nPDF_BASE64 "+base64.b64encode(fx.pdf).decode()+"\n"
         data=dict(job=job,pod=pod,logs=logs)
+        if mode=="wrong-scope": fx.approval["namespace"]="other-staging"
         if mode=="wrong-job": meta["uid"]=POD
         if mode=="wrong-owner": pm["ownerReferences"][0]["uid"]=POD
         if mode=="missing-logs": data["logs"]=""
@@ -62,7 +64,17 @@ class CollectTest(unittest.TestCase):
             approval=d/"approval.json"
             approval.write_text(json.dumps(fx.approval))
             reports=d/"reports"
-            cmd=[sys.executable,str(Path(__file__).resolve().parents[2] / "runtime" / "src" / "collect_job.py"),"--context","kind-test",
+            src = str(Path(__file__).resolve().parents[2] / "runtime" / "src")
+            if mode == "unlicensed":
+                cmd = [sys.executable, str(Path(src) / "collect_job.py")]
+            else:
+                # Only mock authorization inside this test subprocess; kubectl and output wiring
+                # still run through the normal collector. The unlicensed case uses the real check.
+                cmd = [sys.executable, "-c", "import sys;sys.path.insert(0,sys.argv.pop(1));"
+                       "import gate,collect_job;gate.permits=lambda namespace,app: "
+                       "(namespace,app)==('pilot-staging','addon-staging');"
+                       "raise SystemExit(collect_job.main())", src]
+            cmd += ["--context","kind-test",
                  "--namespace","pilot-staging","--job","ixora-staging","--uid",JOB,
                  "--approval",str(approval),"--reports",str(reports),"--submitted-at",fx.submitted,
                  "--wait-seconds","0"]
@@ -73,6 +85,14 @@ class CollectTest(unittest.TestCase):
     def test_pass_preserves_evidence(self):
         rc,result,files=self.invoke()
         self.assertEqual((rc,result["promotion"],files),(0,"allow",True))
+
+    def test_direct_collector_refuses_unlicensed_release(self):
+        rc, result, files = self.invoke("unlicensed")
+        self.assertEqual((rc, result["code"], files), (1, "license_not_authorized", True))
+
+    def test_direct_collector_rejects_approval_namespace_mismatch(self):
+        rc, result, _ = self.invoke("wrong-scope")
+        self.assertEqual((rc, result["code"]), (1, "approval_namespace_mismatch"))
 
     def test_stale_and_inconclusive_preserve_evidence(self):
         for mode,code in (("stale","release_mismatch"),("inconclusive","verification_inconclusive")):

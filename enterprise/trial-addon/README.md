@@ -1,45 +1,46 @@
-# Enterprise Trial Helm add-on (qualification candidate)
+# Enterprise Trial Helm add-on
 
-This chart is separate from the Community Helm release. It does not install,
-upgrade, recreate, or remove the Community Job. Installation stores a new
-Helm release; an explicit Helm test runs a short-lived, read-only license
-preflight. It does not configure or execute a CI promotion gate.
+Keep the existing Community installation and install the add-on as a separate
+Helm release. The add-on does not own, rerun, or remove Community resources.
+The compiled Linux/amd64 Enterprise image is public to pull; Enterprise use
+requires a signed, unexpired license scoped to the staging app and namespace.
+No registry login, image archive, or separate chart download is required.
 
-Prerequisites: an existing staging namespace, an invited trial license for the
-exact staging app and namespace, and an approved Enterprise image pinned by
-digest. Where the image resides in a private OCI registry, provide a separate
-read-only registry pull Secret in the same namespace. The live trial currently
-provides an image archive; this add-on does not publish it to a registry or
-issue registry credentials. Do not put the license or credentials in Git.
+## Install and verify
 
-For isolated qualification, create a Secret named `ixora-trial-license` from
-the downloaded file under the key `ixora-license.json`. With your isolated kube
-context and the staging namespace set, use a **new** Helm release name:
+From a checkout of the public repository, obtain your signed license from the
+[invite-only trial](https://techixora.com/products/gitops-release-verification/enterprise-trial).
+Set `STAGING_CONTEXT`, `STAGING_NAMESPACE`, and `STAGING_APP` to the intended
+staging context and the values bound to that license. Set `LICENSE_FILE` to its
+local path. Do not commit the license.
 
 ```sh
+kubectl --context "$STAGING_CONTEXT" -n "$STAGING_NAMESPACE" \
+  create secret generic ixora-trial-license --from-file=ixora-license.json="$LICENSE_FILE"
 helm --kube-context "$STAGING_CONTEXT" upgrade --install ixora-enterprise-trial \
   ./enterprise/trial-addon --namespace "$STAGING_NAMESPACE" \
-  --set-string app="$STAGING_APP" \
-  --set-string license.existingSecret=ixora-trial-license \
-  --set-string image.ref="$ENTERPRISE_IMAGE_BY_DIGEST" \
-  --set-string image.pullSecret="$ENTERPRISE_PULL_SECRET"
+  --set-string app="$STAGING_APP" --set-string license.existingSecret=ixora-trial-license
 helm --kube-context "$STAGING_CONTEXT" test ixora-enterprise-trial \
   --namespace "$STAGING_NAMESPACE"
 ```
 
-If a pull Secret is unnecessary, omit that override. Run `helm test` without
-`--logs`: Helm removes successful hook Pods, and a subsequent log lookup can
-report an error even when the preflight itself passed.
+Run the Helm test without `--logs`: a successful hook removes its Pod. If the
+test cannot start, check the Pod events. A failed pull or scheduling deadline is
+not a license rejection. The chart pins the Enterprise image by digest. Set
+`image.ref` and optionally `image.pullSecret` only if using an approved mirror.
 
-The Job has a 45-second deadline that includes scheduling and pulling the
-image. If it fails to start, check the Job and Pod events before attributing
-the failure to the license. A pull failure or `DeadlineExceeded` is not a
-license rejection. Cold pulls on slower customer registries have not been
-qualified.
+## Use the release gate
 
-Isolated qualification on December 4, 2026 (Eastern): the add-on preserved the
-existing Community Job and did not recreate it after cleanup. A separate run
-pulled the exact Enterprise pilot image from an authenticated test registry,
-rejected a missing license, and accepted a signed trial license. These checks
-did not deploy the add-on to the live platform or qualify a hosted private
-registry for customers. Do not use this candidate for production.
+The Helm test checks readiness; it does not turn on CI promotion. When ready to
+run the actual gate, use the [staging CI example](../release-gate/ci.yaml) with
+the chart's pinned image reference as `IXORA_ENTERPRISE_RELEASE_GATE_IMAGE` and
+the same signed license supplied as a private, read-only runner file. Follow the
+[staging setup](../release-gate/README.md) for kubeconfig, the approved revision,
+and the rendered verifier Job. The runtime revalidates the license at the
+promotion decision, not just in the Helm hook. It returns hold without a valid
+license for the app and namespace. The public image contains no customer
+license or signing private key. See [distribution notices](IMAGE-NOTICE.md).
+
+To remove the add-on, uninstall only `ixora-enterprise-trial`. Helm does not
+remove the existing Community release or the separately created license
+Secret. Remove that Secret only if no other workload uses it.
