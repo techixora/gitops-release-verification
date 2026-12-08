@@ -100,7 +100,7 @@ Edit `target.json`. A filled example looks like this (all hostnames here are ill
 }
 ```
 
-`repository` is the app image path, with no tag or digest at the end. The version endpoint must be reachable from the Job and return the build's own marker. For example, a service behind an internal ingress could return plain text `catalog-2026-12-02.3` at `https://catalog.staging.team.example/version`. Compare it to your approved artifact; never configure the app to echo a value from the verifier. A workstation check is useful, but verify separately that staging Pods can reach the same endpoint and registry.
+`repository` is the app image path, with no tag or digest at the end. The HTTPS version endpoint must be reachable from the Job and return a JSON object with a top-level `release_id` string. For example, `https://catalog.staging.team.example/version` could return `{"release_id":"catalog-2026-12-02.3"}`. That value must come from the running build and match `release_marker` in the approval record. A plain-text response is not accepted. Never configure the app to echo a value from the verifier. A workstation check is useful, but verify separately that staging Pods can reach the same endpoint and registry.
 
 ```sh
 curl --fail --show-error --silent https://catalog.staging.team.example/version
